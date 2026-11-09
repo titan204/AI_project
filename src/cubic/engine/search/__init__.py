@@ -1,1 +1,1 @@
-"""Adversarial search: Minimax, Alpha-Beta Pruning, move ordering."""
+"""Adversarial search (M3) and move ordering (M2)."""

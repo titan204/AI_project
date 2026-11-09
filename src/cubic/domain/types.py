@@ -40,3 +40,8 @@ class Move:
 
     player: PlayerId
     coordinate: Coordinate
+
+
+def opponent(player: PlayerId) -> PlayerId:
+    """The other side."""
+    return PlayerId.SECOND if player is PlayerId.FIRST else PlayerId.FIRST
