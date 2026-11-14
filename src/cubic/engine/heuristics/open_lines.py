@@ -8,7 +8,13 @@ from cubic.domain.types import PlayerId
 
 class OpenLinesHeuristic:
     def __init__(self, rules: RulesEngine) -> None:
-        raise NotImplementedError("OpenLinesHeuristic.__init__: not implemented (team task)")
+       self.rules = rules
 
     def evaluate(self, board: Board, perspective: PlayerId) -> float:
-        raise NotImplementedError("OpenLinesHeuristic.evaluate: not implemented (team task)")
+        opponent = self.rules.get_opponent(perspective)
+        
+        perspective_open_lines = self.rules.count_open_lines(board, perspective)
+        opponent_open_lines = self.rules.count_open_lines(board, opponent)
+        
+        score = float(perspective_open_lines - opponent_open_lines)
+        return score
