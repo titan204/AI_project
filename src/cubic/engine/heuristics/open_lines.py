@@ -8,8 +8,11 @@ from cubic.domain.types import PlayerId, opponent , Coordinate
 
 _LINE_WEIGHTS = {1: 1.0, 2: 10.0, 3: 100.0}
 
+
 class OpenLinesHeuristic:
+    """Scores a board by open winning lines: mine minus the opponent's."""   
     def __init__(self, rules: RulesEngine) -> None:
+       """Store the rules engine used to enumerate winning lines."""
        self.rules = rules
 
     def _count_line(
@@ -25,10 +28,12 @@ class OpenLinesHeuristic:
             if cell == player:
                 mine += 1
         return _LINE_WEIGHTS.get(mine, 0.0)
+    
     def evaluate(self, board: Board, perspective: PlayerId) -> float:
-       rival = opponent(perspective)
+       """Return the clamped open-line score from the perspective's view."""
+       opponent_player = opponent(perspective)
        score = 0.0
-       for line in self._rules.winning_lines():
+       for line in self.rules.winning_lines():
             score += self._count_line(board, line, perspective)
-            score -= self._count_line(board, line, rival)
+            score -= self._count_line(board, line, opponent_player)
        return max(-HEURISTIC_LIMIT, min(HEURISTIC_LIMIT, score))
