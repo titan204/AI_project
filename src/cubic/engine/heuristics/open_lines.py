@@ -10,7 +10,7 @@ class OpenLinesHeuristic:
     def __init__(self, rules: RulesEngine) -> None:
        self.rules = rules
 
-       def _count_line(self, board: Board, line: tuple, perspective: PlayerId) -> float:
+    def _count_line(self, board: Board, line: tuple, perspective: PlayerId) -> float:
         """حساب وزن الخط بناءً على عدد القطع: {1: 1, 2: 10, 3: 100}، والخط الميت = 0."""
         # منطق حساب وزن الخط الواحد
         return 0.0
@@ -24,6 +24,7 @@ class OpenLinesHeuristic:
         score = float(perspective_open_lines - opponent_open_lines)
         
         # تطبيق الـ clamp عند HEURISTIC_LIMIT
+
         if score > HEURISTIC_LIMIT:
             return HEURISTIC_LIMIT
         if score < -HEURISTIC_LIMIT:
