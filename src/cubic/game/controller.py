@@ -5,7 +5,7 @@ from typing import Callable
 
 from cubic.domain.board import Board
 from cubic.domain.rules import RulesEngine
-from cubic.domain.types import GameStatus, Move, PlayerId
+from cubic.domain.types import BOARD_SIZE, Coordinate, GameStatus, Move, PlayerId, opponent
 from cubic.engine.search.models import SearchResult
 
 
@@ -14,6 +14,8 @@ class IllegalMoveError(ValueError):
 
 
 class GameController:
+    """Runs one game: asks agents for moves, validates and applies them."""
+
     def __init__(
         self,
         board: Board,
@@ -29,14 +31,34 @@ class GameController:
 
     @property
     def board(self) -> Board:
+        """The board being played on."""
         return self._board
 
     @property
     def current_player(self) -> PlayerId:
+        """The player whose turn it is."""
         return self._current
 
     def play_turn(self) -> GameStatus:
-        raise NotImplementedError("play_turn: not implemented (team task)")
+        """Play one turn and return the resulting status; IllegalMoveError on a bad move."""
+        status = self._rules.status(self._board)
+        if status is not GameStatus.IN_PROGRESS:
+            return status
+        player = self._current
+        agent = self._agents[player]
+        move = agent.choose_move(self._board, player)  # type: ignore[attr-defined]
+        if move.player is not player or not self._rules.is_legal(self._board, move):
+            raise IllegalMoveError(f"illegal move for {player}: {move}")
+        self._board.place(move.coordinate, move.player)
+        if self._on_move is not None:
+            self._on_move(move, getattr(agent, "last_result", None))
+        self._current = opponent(player)
+        return self._rules.status(self._board)
 
     def reset(self) -> None:
-        raise NotImplementedError("reset: not implemented (team task)")
+        """Clear the board and give the first turn back to FIRST."""
+        for z in range(BOARD_SIZE):
+            for y in range(BOARD_SIZE):
+                for x in range(BOARD_SIZE):
+                    self._board.remove(Coordinate(x, y, z))
+        self._current = PlayerId.FIRST
