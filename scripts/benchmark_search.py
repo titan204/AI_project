@@ -41,7 +41,7 @@ def main() -> None:
         "alpha-beta": AlphaBetaSearch(rules, heuristic),
         "alpha-beta+order": AlphaBetaSearch(rules, heuristic, CenterFirstOrderer(rules)),
     }
-    print(f"{'algorithm':<18}{'depth':>6}{'score':>12}{'nodes':>10}{'pruned':>10}{'time(s)':>10}")
+    print(f"{'algorithm':<18}{'depth':>6}{'score':>12}{'nodes':>10}{'pruned':>10}{'cutoffs':>10}{'time(s)':>10}")
     for depth in DEPTHS:
         for name, search in searches.items():
             start = time.perf_counter()
@@ -52,7 +52,8 @@ def main() -> None:
             stats = result.statistics
             print(
                 f"{name:<18}{depth:>6}{result.score:>12.1f}"
-                f"{stats.nodes_visited:>10}{stats.nodes_pruned:>10}{elapsed:>10.3f}"
+                f"{stats.nodes_visited:>10}{stats.nodes_pruned:>10}"
+                f"{stats.cutoffs:>10}{elapsed:>10.3f}"
             )
 
 

@@ -23,6 +23,7 @@ class SearchContext:
         """Create a context with an optional absolute deadline (perf_counter)."""
         self.nodes_visited: int = 0
         self.nodes_pruned: int = 0
+        self.cutoffs: int = 0
         self._deadline: Optional[float] = deadline
         self._start: float = time.perf_counter()
 
@@ -41,6 +42,9 @@ class SearchContext:
         if count > 0:
             self.nodes_pruned += count
 
+    def count_cutoff(self) -> None:
+        self.cutoffs += 1
+
     def to_statistics(self, depth_reached: int) -> SearchStatistics:
         """Build the statistics snapshot expected by SearchResult."""
         return SearchStatistics(
@@ -48,6 +52,7 @@ class SearchContext:
             nodes_pruned=self.nodes_pruned,
             elapsed_seconds=time.perf_counter() - self._start,
             depth_reached=depth_reached,
+            cutoffs=self.cutoffs,
         )
 
 
