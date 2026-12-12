@@ -1,4 +1,4 @@
-"""Benchmark Minimax vs Alpha-Beta (without / with move ordering).
+"""Benchmark search algorithms and heuristics.
 
 Run: PYTHONPATH=src python scripts/benchmark_search.py
 """
@@ -30,7 +30,7 @@ def _position() -> Board:
     return board
 
 
-def main() -> None:
+def _benchmark_algorithms() -> None:
     """Print nodes / pruned / time for each algorithm at each depth."""
     rules = RulesEngine()
     heuristic = WeightedSumHeuristic(
@@ -55,6 +55,45 @@ def main() -> None:
                 f"{stats.nodes_visited:>10}{stats.nodes_pruned:>10}"
                 f"{stats.cutoffs:>10}{elapsed:>10.3f}"
             )
+
+
+def _benchmark_heuristics() -> None:
+    """Print nodes / pruned / cutoffs / ratio / time per heuristic per depth."""
+    rules = RulesEngine()
+    open_lines = OpenLinesHeuristic(rules)
+    positional = PositionalHeuristic(rules)
+    heuristics = {
+        "open-lines": open_lines,
+        "positional": positional,
+        "weighted-sum": WeightedSumHeuristic(
+            [(open_lines, 1.0), (positional, 1.0)]
+        ),
+    }
+    print(
+        f"\n{'heuristic':<18}{'depth':>6}{'nodes':>10}{'pruned':>10}"
+        f"{'cutoffs':>9}{'ratio':>9}{'time(s)':>10}"
+    )
+    for depth in DEPTHS:
+        for name, heuristic in heuristics.items():
+            search = AlphaBetaSearch(rules, heuristic)
+            start = time.perf_counter()
+            result = search.find_best_move(
+                _position(), PlayerId.FIRST, SearchConfig(depth, None)
+            )
+            elapsed = time.perf_counter() - start
+            stats = result.statistics
+            visited_pruned = stats.nodes_visited + stats.nodes_pruned
+            ratio = 100.0 * stats.nodes_pruned / visited_pruned if visited_pruned else 0.0
+            print(
+                f"{name:<18}{depth:>6}{stats.nodes_visited:>10}"
+                f"{stats.nodes_pruned:>10}{stats.cutoffs:>9}"
+                f"{ratio:>8.2f}%{elapsed:>10.3f}"
+            )
+
+
+def main() -> None:
+    _benchmark_algorithms()
+    _benchmark_heuristics()
 
 
 if __name__ == "__main__":
