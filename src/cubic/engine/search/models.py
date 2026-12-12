@@ -23,6 +23,7 @@ class SearchStatistics:
     nodes_pruned: int
     elapsed_seconds: float
     depth_reached: int
+    cutoffs: int = 0
 
 
 @dataclass

@@ -114,6 +114,7 @@ class AlphaBetaSearch:
                 if alpha >= beta:
                     # Beta cutoff — count remaining moves as pruned
                     ctx.count_pruned(len(moves) - i - 1)
+                    ctx.count_cutoff()
                     break
             else:
                 if score < best_score:
@@ -124,6 +125,7 @@ class AlphaBetaSearch:
                 if beta <= alpha:
                     # Alpha cutoff — count remaining moves as pruned
                     ctx.count_pruned(len(moves) - i - 1)
+                    ctx.count_cutoff()
                     break
 
         return best_score, best_pv
