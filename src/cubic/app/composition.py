@@ -20,6 +20,45 @@ AI_MAX_DEPTH = 4
 AI_TIME_LIMIT_SECONDS = 3.0
 
 
+def build_heuristics(rules: RulesEngine) -> dict[str, object]:
+    """Create the selectable heuristic options (Both, HF1, HF2)."""
+    open_lines = OpenLinesHeuristic(rules)
+    positional = PositionalHeuristic(rules)
+    return {
+        "Both (OpenLines + Positional)": WeightedSumHeuristic(
+            [(open_lines, 1.0), (positional, 1.0)]
+        ),
+        "OpenLines (HF1)": open_lines,
+        "Positional (HF2)": positional,
+    }
+
+
+class SelectableHeuristic:
+    """Delegates evaluation to whichever heuristic option is currently active."""
+
+    def __init__(self, options: dict[str, object], default_name: str) -> None:
+        """Store named heuristic instances and activate `default_name`."""
+        if default_name not in options:
+            raise ValueError(f"unknown heuristic option: {default_name}")
+        self._options = dict(options)
+        self._current = default_name
+
+    @property
+    def current(self) -> str:
+        """Name of the currently active heuristic."""
+        return self._current
+
+    def select(self, name: str) -> None:
+        """Switch the active heuristic by option name."""
+        if name not in self._options:
+            raise ValueError(f"unknown heuristic option: {name}")
+        self._current = name
+
+    def evaluate(self, board: Board, perspective: PlayerId) -> float:
+        """Evaluate `board` using the active heuristic."""
+        return self._options[self._current].evaluate(board, perspective)  # type: ignore[attr-defined]
+
+
 def _winning_cells(rules: RulesEngine, board: Board, winner: PlayerId | None) -> list[Coordinate]:
     """Cells of the first line fully owned by the winner, or [] if none."""
     if winner is None:
@@ -34,11 +73,13 @@ def run() -> None:
     """Build the application and run games until the window is closed."""
     rules = RulesEngine()
     board = Board()
-    heuristic = WeightedSumHeuristic(
-        [(OpenLinesHeuristic(rules), 1.0), (PositionalHeuristic(rules), 1.0)]
-    )
+    options = build_heuristics(rules)
+    heuristic = SelectableHeuristic(options, next(iter(options)))
     search = AlphaBetaSearch(rules, heuristic, CenterFirstOrderer(rules))
-    view = TkGameView()
+    view = TkGameView(
+        heuristic_options=list(options),
+        on_heuristic_change=heuristic.select,
+    )
     human = HumanAgent(view.request_human_move)
     ai = AIAgent(search, SearchConfig(AI_MAX_DEPTH, AI_TIME_LIMIT_SECONDS))
 

@@ -1,9 +1,12 @@
 """Headless AI-vs-AI game (M4): no Tk window involved."""
 from __future__ import annotations
 
+import pytest
+
+from cubic.app.composition import SelectableHeuristic, build_heuristics
 from cubic.domain.board import Board
 from cubic.domain.rules import RulesEngine
-from cubic.domain.types import GameStatus, PlayerId
+from cubic.domain.types import Coordinate, GameStatus, PlayerId
 from cubic.engine.heuristics.composite import WeightedSumHeuristic
 from cubic.engine.heuristics.open_lines import OpenLinesHeuristic
 from cubic.engine.heuristics.positional import PositionalHeuristic
@@ -12,6 +15,26 @@ from cubic.engine.search.models import SearchConfig
 from cubic.engine.search.move_ordering import CenterFirstOrderer
 from cubic.game.agents import AIAgent
 from cubic.game.controller import GameController
+
+
+def test_selectable_heuristic_switches_between_hf1_hf2_and_both() -> None:
+    rules = RulesEngine()
+    options = build_heuristics(rules)
+    selector = SelectableHeuristic(options, next(iter(options)))
+    board = Board()
+    board.place(Coordinate(0, 0, 0), PlayerId.FIRST)
+    board.place(Coordinate(1, 0, 0), PlayerId.FIRST)
+
+    hf1_score = OpenLinesHeuristic(rules).evaluate(board, PlayerId.FIRST)
+    hf2_score = PositionalHeuristic(rules).evaluate(board, PlayerId.FIRST)
+
+    assert selector.evaluate(board, PlayerId.FIRST) == hf1_score + hf2_score
+    selector.select("OpenLines (HF1)")
+    assert selector.evaluate(board, PlayerId.FIRST) == hf1_score
+    selector.select("Positional (HF2)")
+    assert selector.evaluate(board, PlayerId.FIRST) == hf2_score
+    with pytest.raises(ValueError):
+        selector.select("Unknown")
 
 
 def test_ai_vs_ai_finishes_without_exceptions() -> None:
