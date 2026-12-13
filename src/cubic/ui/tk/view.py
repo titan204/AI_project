@@ -18,6 +18,8 @@ class TkGameView:
         root: object | None = None,
         heuristic_options: Sequence[str] = (),
         on_heuristic_change: Callable[[str], None] | None = None,
+        algorithm_options: Sequence[str] = (),
+        on_algorithm_change: Callable[[str], None] | None = None,
     ) -> None:
         self._root = root if root is not None else tk.Tk()
         self._root.title("Cubic Player - 4x4x4 Tic-Tac-Toe")
@@ -28,7 +30,7 @@ class TkGameView:
         self._pending: Coordinate | None = None
         self._click_var = tk.IntVar(master=self._root, value=0)
         self._new_game_var = tk.IntVar(master=self._root, value=0)
-        self._on_heuristic_change = on_heuristic_change
+        self._selector_vars: list[tk.StringVar] = []
 
         top = tk.Frame(self._root, background=theme.BACKGROUND)
         top.pack(padx=10, pady=(10, 4))
@@ -48,28 +50,8 @@ class TkGameView:
             bottom, text="New Game", state="disabled", command=self._on_new_game
         )
         self._new_game_button.pack(side="right")
-        if heuristic_options:
-            self._heuristic_var = tk.StringVar(master=self._root, value=heuristic_options[0])
-            menu = tk.OptionMenu(
-                bottom,
-                self._heuristic_var,
-                *heuristic_options,
-                command=self._on_heuristic_select,
-            )
-            menu.configure(
-                background=theme.CELL_FILL,
-                foreground=theme.TITLE_COLOR,
-                highlightthickness=0,
-                font=("Segoe UI", 10),
-            )
-            menu.pack(side="right", padx=(0, 12))
-            tk.Label(
-                bottom,
-                text="Heuristic:",
-                background=theme.BACKGROUND,
-                foreground=theme.TITLE_COLOR,
-                font=("Segoe UI", 10, "bold"),
-            ).pack(side="right", padx=(8, 4))
+        self._add_selector(bottom, "Heuristic:", heuristic_options, on_heuristic_change)
+        self._add_selector(bottom, "Algorithm:", algorithm_options, on_algorithm_change)
 
         self._root.protocol("WM_DELETE_WINDOW", self._on_close)
         self._refresh()
@@ -100,13 +82,41 @@ class TkGameView:
         self._pending = coordinate
         self._bump(self._click_var)
 
+    def _add_selector(
+        self,
+        parent: tk.Frame,
+        label_text: str,
+        options: Sequence[str],
+        on_change: Callable[[str], None] | None,
+    ) -> None:
+        """Pack a labeled dropdown option menu on the right side of `parent`."""
+        if not options:
+            return
+        var = tk.StringVar(master=self._root, value=options[0])
+        self._selector_vars.append(var)
+        menu = tk.OptionMenu(
+            parent,
+            var,
+            *options,
+            command=lambda choice: on_change(choice) if on_change is not None else None,
+        )
+        menu.configure(
+            background=theme.CELL_FILL,
+            foreground=theme.TITLE_COLOR,
+            highlightthickness=0,
+            font=("Segoe UI", 10),
+        )
+        menu.pack(side="right", padx=(0, 12))
+        tk.Label(
+            parent,
+            text=label_text,
+            background=theme.BACKGROUND,
+            foreground=theme.TITLE_COLOR,
+            font=("Segoe UI", 10, "bold"),
+        ).pack(side="right", padx=(8, 4))
+
     def _on_new_game(self) -> None:
         self._bump(self._new_game_var)
-
-    def _on_heuristic_select(self, choice: str) -> None:
-        """Forward the chosen heuristic label to the injected callback."""
-        if self._on_heuristic_change is not None:
-            self._on_heuristic_change(choice)
 
     def _on_close(self) -> None:
         self._closed = True
